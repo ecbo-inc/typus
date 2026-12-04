@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 4.0.3
+
+ * [SECURITY] Enforce Typus ACL checks for all authentication modes (including `:custom`) via shared authorization in `Authentication::Base`.
+ * [SECURITY] Only root users may create admin accounts; validate assignable roles on create; strip role/status for non-root on create/update.
+ * [SECURITY] Use custom action authorization (`special: true`) for non-CRUD controller actions.
+ * [SECURITY] Reject state-changing GET requests (including `go_*` actions).
+ * [CHANGED] `not_allowed` now responds with HTTP 403 Forbidden.
+
 ## 3.2.0 (unrelased)
 
  * [CHANGED] Application emails now use host_with_port to generate the
