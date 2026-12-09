@@ -76,25 +76,29 @@ module Typus
         case params[:action].to_s
         when 'new', 'create'
           not_allowed if admin_user.is_not_root?
-          reject_invalid_typus_user_role_on_create! if admin_user.is_root?
+          reject_invalid_typus_user_role! if admin_user.is_root?
         when 'edit'
           not_allowed if admin_user.is_not_root? && !is_current_user
         when 'toggle', 'destroy'
           not_allowed if admin_user.is_not_root? || current_user_is_root
         when 'update'
+          not_allowed if admin_user.is_not_root? && !is_current_user
           return unless @item && params[@object_name]
 
-          status_as_boolean = params[@object_name][:status] == '1'
+          reject_invalid_typus_user_role! if admin_user.is_root?
 
-          status_changed = !(@item.status == status_as_boolean)
+          status_present = params[@object_name].key?(:status)
+          status_as_boolean = ['1', true, 'true'].include?(params[@object_name][:status])
+          status_changed = status_present && !(@item.status == status_as_boolean)
           role_changed = params[@object_name].key?(:role) && !(@item.role == params[@object_name][:role])
 
           root_changed_his_status_or_role = current_user_is_root && (status_changed || role_changed)
-          not_root_tries_to_change_another_user = admin_user.is_not_root? && !is_current_user
 
-          not_allowed if root_changed_his_status_or_role || not_root_tries_to_change_another_user
+          not_allowed if root_changed_his_status_or_role
+        when 'show'
+          authorize_model_action!
         else
-          authorize_model_action! unless managing_typus_user? && %w[index show].include?(params[:action].to_s)
+          authorize_model_action!
         end
       end
 
@@ -139,7 +143,7 @@ module Typus
         nil
       end
 
-      def reject_invalid_typus_user_role_on_create!
+      def reject_invalid_typus_user_role!
         user_params = params[Typus.user_class_as_symbol]
         return unless user_params
 
