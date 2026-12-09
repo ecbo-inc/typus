@@ -55,6 +55,15 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
     assert_equal "Typus user successfully deleted.", flash[:notice]
   end
 
+  test "admin should be able to update his profile without status field" do
+    setup_admin
+
+    post :update, id: @typus_user.id, typus_user: { first_name: "Jane", last_name: "Locke" }, _save: true
+
+    assert_response :redirect
+    assert_equal "Jane", @typus_user.reload.first_name
+  end
+
   test "admin should be able to update his profile" do
     setup_admin
 
@@ -146,6 +155,12 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
     editor_sign_in
     post :update, id: typus_users(:admin), typus_user: { role: 'admin' }
     assert_response :unprocessable_entity
+  end
+
+  test 'editor should not be able to update other profiles without nested params' do
+    editor_sign_in
+    post :update, id: typus_users(:admin)
+    assert_response :forbidden
   end
 
   test 'editor should not be able to destroy other profiles' do
