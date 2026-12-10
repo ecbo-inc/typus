@@ -44,6 +44,7 @@ class Admin::ResourcesController < Admin::BaseController
   end
 
   def create
+    strip_disallowed_typus_user_attributes_on_assign
     @item = @resource.new
     @item.assign_attributes(item_params_for_create)
 
@@ -85,6 +86,7 @@ class Admin::ResourcesController < Admin::BaseController
   end
 
   def update
+    strip_disallowed_typus_user_attributes_on_assign
     cleanup_attributes_before_update
 
     respond_to do |format|
