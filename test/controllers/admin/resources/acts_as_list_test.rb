@@ -39,7 +39,7 @@ class Admin::CategoriesControllerTest < ActionController::TestCase
   test 'get position with not allowed go option' do
     category = categories(:default)
     get :position, id: category.id, go: 'move_up'
-    assert_response :unprocessable_entity
+    assert_response :forbidden
     assert_equal 'Not allowed!', response.body
   end
 

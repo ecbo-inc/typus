@@ -36,6 +36,7 @@ class StringTest < ActiveSupport::TestCase
   test "acl_action_mapper returns read" do
     assert_equal "read", "index".acl_action_mapper
     assert_equal "read", "show".acl_action_mapper
+    assert_equal "read", "search".acl_action_mapper
   end
 
   test "acl_action_mapper returns update" do

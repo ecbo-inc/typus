@@ -3,7 +3,7 @@ require "test_helper"
 class Typus::Authentication::BaseTest < ActiveSupport::TestCase
 
   test "Base defines empty ACL stubs on the module itself" do
-    base_only = Typus::Authentication::Base.protected_instance_methods(false)
+    base_only = Typus::Authentication::Base.instance_methods(false)
 
     %i[
       check_if_user_can_perform_action_on_user
@@ -34,7 +34,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
 
     caught = catch(:not_allowed) { controller.send(:reject_state_changing_get) }
 
-    assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught.last
+    assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught
   end
 
   test 'reject_state_changing_get blocks destroy via GET' do
@@ -42,7 +42,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
 
     caught = catch(:not_allowed) { controller.send(:reject_state_changing_get) }
 
-    assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught.last
+    assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught
   end
 
   test 'reject_state_changing_get allows index via GET' do
@@ -60,6 +60,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
     assert_equal({ special: true }, controller.send(:authorization_options_for, 'go_force_payout'))
     assert_equal({ special: true }, controller.send(:authorization_options_for, 'schedules'))
     assert_equal({}, controller.send(:authorization_options_for, 'index'))
+    assert_equal({}, controller.send(:authorization_options_for, 'search'))
     assert_equal({}, controller.send(:authorization_options_for, 'update'))
   end
 
@@ -72,14 +73,14 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
       item: other,
     )
     fake_user = Minitest::Mock.new
-    fake_user.expect(:cannot?, true, ['show', 'TypusUser', {}])
-    fake_user.expect(:is_not_root?, true)
+    fake_user.expect(:==, false, [other])
     fake_user.expect(:is_root?, false)
+    fake_user.expect(:cannot?, true, ['show', 'TypusUser', {}])
     controller.define_singleton_method(:admin_user) { fake_user }
 
     caught = catch(:not_allowed) { controller.send(:check_if_user_can_perform_action_on_user) }
 
-    assert_equal :denied, caught.last
+    assert_equal :denied, caught
     fake_user.verify
   end
 
@@ -94,7 +95,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
 
     caught = catch(:not_allowed) { controller.send(:check_if_user_can_perform_action_on_user) }
 
-    assert_equal :denied, caught.last
+    assert_equal :denied, caught
   end
 
   test 'check_if_user_can_perform_action_on_user update allows root profile change without status key' do
@@ -123,7 +124,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
 
     caught = catch(:not_allowed) { controller.send(:check_if_user_can_perform_action_on_user) }
 
-    assert_equal :denied, caught.last
+    assert_equal :denied, caught
   end
 
   test 'authorize_model_action! calls not_allowed when admin_user cannot perform action' do
@@ -134,12 +135,40 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
     fake_user = Minitest::Mock.new
     fake_user.expect(:cannot?, true, ['destroy', 'Post', {}])
     controller.define_singleton_method(:admin_user) { fake_user }
-    controller.define_singleton_method(:not_allowed) { |_| throw(:not_allowed, :denied) }
+    controller.define_singleton_method(:not_allowed) { |_reason = nil| throw(:not_allowed, :denied) }
 
     caught = catch(:not_allowed) { controller.send(:authorize_model_action!) }
 
-    assert_equal :denied, caught.last
+    assert_equal :denied, caught
     fake_user.verify
+  end
+
+  test 'authorize_model_action! allows search when role has read permission' do
+    editor = typus_users(:editor)
+    controller = ActionController::Base.new
+    controller.extend(Typus::Authentication::ResourceAuthorization)
+    controller.params = ActionController::Parameters.new(action: 'search')
+    controller.instance_variable_set(:@resource, Post)
+    controller.define_singleton_method(:admin_user) { editor }
+    controller.define_singleton_method(:not_allowed) { |_reason = nil| throw(:not_allowed, :denied) }
+
+    caught = catch(:not_allowed) { controller.send(:authorize_model_action!) }
+
+    assert_nil caught
+  end
+
+  test 'authorize_model_action! denies search when role lacks read permission' do
+    editor = typus_users(:editor)
+    controller = ActionController::Base.new
+    controller.extend(Typus::Authentication::ResourceAuthorization)
+    controller.params = ActionController::Parameters.new(action: 'search')
+    controller.instance_variable_set(:@resource, TypusUser)
+    controller.define_singleton_method(:admin_user) { editor }
+    controller.define_singleton_method(:not_allowed) { |_reason = nil| throw(:not_allowed, :denied) }
+
+    caught = catch(:not_allowed) { controller.send(:authorize_model_action!) }
+
+    assert_equal :denied, caught
   end
 
   private
@@ -155,7 +184,7 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
     controller.instance_variable_set(:@item, item) if item
     controller.instance_variable_set(:@object_name, :typus_user)
     controller.define_singleton_method(:admin_user) { admin_user }
-    controller.define_singleton_method(:not_allowed) { |_| throw(:not_allowed, :denied) }
+    controller.define_singleton_method(:not_allowed) { |_reason = nil| throw(:not_allowed, :denied) }
     controller
   end
 

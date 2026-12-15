@@ -24,14 +24,14 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
 
   test "admin should not be able to toogle his status" do
     setup_admin
-    get :toggle, { id: @typus_user.id, field: 'status' }
-    assert_response :unprocessable_entity
+    post :toggle, { id: @typus_user.id, field: 'status' }
+    assert_response :forbidden
   end
 
   test "admin should be able to toggle other users status" do
     setup_admin
     assert_equal true, @typus_user_editor.status
-    get :toggle, { id: @typus_user_editor.id, field: 'status' }
+    post :toggle, { id: @typus_user_editor.id, field: 'status' }
     assert_response :redirect
     assert_redirected_to @request.env['HTTP_REFERER']
     assert_equal false, @typus_user_editor.reload.status
@@ -40,7 +40,7 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
   test "admin should not be able to destroy himself" do
     setup_admin
     delete :destroy, id: @typus_user.id
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "admin should be able to destroy other users" do
@@ -78,13 +78,13 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
   test "admin should not be able to change his role" do
     setup_admin
     post :update, id: @typus_user.id, typus_user: { role: 'editor' }, _save: true
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "admin should not be able to change his status" do
     setup_admin
     post :update, id: @typus_user.id, typus_user: { status: '0' }, _save: true
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "admin should be able to update other users role" do
@@ -100,7 +100,7 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
   test "editor should not be able to create typus_users" do
     editor_sign_in
     get :new
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "editor should be able to edit his profile" do
@@ -136,25 +136,25 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
   test "editor should not be able to destroy his profile" do
     editor_sign_in
     delete :destroy, id: @typus_user.id
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "editor should not be able to toggle his status" do
     editor_sign_in
-    get :toggle, { id: @typus_user.id, field: 'status' }
-    assert_response :unprocessable_entity
+    post :toggle, { id: @typus_user.id, field: 'status' }
+    assert_response :forbidden
   end
 
   test 'editor should not be able to edit other profiles' do
     editor_sign_in
     get :edit, id: typus_users(:admin)
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test 'editor should not be able to update other profiles' do
     editor_sign_in
     post :update, id: typus_users(:admin), typus_user: { role: 'admin' }
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test 'editor should not be able to update other profiles without nested params' do
@@ -166,13 +166,13 @@ class Admin::TypusUsersControllerTest < ActionController::TestCase
   test 'editor should not be able to destroy other profiles' do
     editor_sign_in
     delete :destroy, id: typus_users(:admin)
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test 'editor should not be able to toggle other profiles status' do
     editor_sign_in
-    get :toggle, id: typus_users(:admin), field: 'status'
-    assert_response :unprocessable_entity
+    post :toggle, id: typus_users(:admin), field: 'status'
+    assert_response :forbidden
   end
 
   test "designer should be able to edit his profile" do
