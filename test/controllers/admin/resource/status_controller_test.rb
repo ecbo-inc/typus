@@ -17,10 +17,10 @@ class Admin::StatusControllerTest < ActionController::TestCase
     assert_template 'index'
   end
 
-  test "index returns unprocessable_entity when user has no access" do
+  test "index returns forbidden when user has no access" do
     editor_sign_in
     get :index
-    assert_response :unprocessable_entity
+    assert_response :forbidden
   end
 
   test "index redirects to new_admin_session_path when user is not logged" do

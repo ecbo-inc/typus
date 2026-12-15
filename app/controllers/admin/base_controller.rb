@@ -8,7 +8,7 @@ class Admin::BaseController < ActionController::Base
   include Admin::RoutesHelper
   include Typus::Authentication::const_get(Typus.authentication.to_s.classify)
 
-  before_action :verify_remote_ip, :reload_config_and_roles, :authenticate, :set_locale
+  before_action :verify_remote_ip, :reload_config_and_roles, :authenticate, :reject_state_changing_get, :set_locale
 
   helper_method :admin_user, :current_role
 
@@ -35,7 +35,12 @@ class Admin::BaseController < ActionController::Base
   end
 
   def not_allowed(reason = 'Not allowed!')
-    render text: reason, status: :unprocessable_entity
+    respond_to do |format|
+      format.html { render plain: reason, status: :forbidden }
+      format.json { render json: { error: reason }, status: :forbidden }
+      format.xml  { render xml: { error: reason }, status: :forbidden }
+      format.any  { render plain: reason, status: :forbidden }
+    end
   end
 
   def admin_user_params

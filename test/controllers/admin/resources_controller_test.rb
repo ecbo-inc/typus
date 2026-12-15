@@ -27,7 +27,7 @@ class Admin::EntriesControllerTest < ActionController::TestCase
 
     %w(delete_all).each do |scope|
       get :index, scope: scope
-      assert_response :unprocessable_entity
+      assert_response :forbidden
       assert_equal 'Not allowed! Requested scope not defined on your whitelist.', response.body
       assert_not Entry.count.eql?(0)
     end
@@ -105,24 +105,30 @@ class Admin::EntriesControllerTest < ActionController::TestCase
     assert_redirected_to '/admin/entries'
   end
 
-  test 'get toggle' do
+  test 'get toggle is forbidden' do
+    entry = entries(:default)
+    get :toggle, id: entry, field: 'published'
+    assert_response :forbidden
+  end
+
+  test 'post toggle' do
     @request.env['HTTP_REFERER'] = '/admin/entries'
     entry = entries(:default)
 
     assert entry.published
-    get :toggle, id: entry, field: 'published'
+    post :toggle, id: entry, field: 'published'
 
     assert_response :redirect
     assert_redirected_to @request.env['HTTP_REFERER']
     assert_not entry.reload.published
   end
 
-  test 'get toggle redirects to edit when validation fails' do
+  test 'post toggle redirects to edit when validation fails' do
     @request.env['HTTP_REFERER'] = '/admin/entries'
     entry = entries(:default)
 
     entry.update_column(:content, nil)
-    get :toggle, id: entry, field: 'published'
+    post :toggle, id: entry, field: 'published'
     assert_response :success
     assert_template 'admin/resources/edit'
   end
