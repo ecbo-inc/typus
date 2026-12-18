@@ -20,6 +20,19 @@ class Admin::EntriesControllerTest < ActionController::TestCase
     assert_template 'index'
   end
 
+  test 'get index orders by an allowed column' do
+    get :index, order_by: 'title', sort_order: 'asc'
+    assert_response :success
+    assert_match(/ORDER BY ["`]?entries["`]?\.["`]?title["`]? ASC/i, assigns(:resource).to_sql)
+  end
+
+  test 'get index ignores SQL in order params' do
+    get :index, order_by: 'title; DROP TABLE entries', sort_order: 'asc; SLEEP(1)'
+    assert_response :success
+    sql = assigns(:resource).to_sql
+    refute_match(/DROP|SLEEP/i, sql)
+  end
+
   test 'get index with scope' do
     get :index, scope: 'published'
     assert_response :success

@@ -5,72 +5,82 @@ class ActiveRecordTest < ActiveSupport::TestCase
   test 'build_search_conditions should work for Post (title)' do
     output = Post.build_search_conditions("search", "bacon")
 
-    expected = case db_adapter
-               when "postgresql"
-                 "LOWER(TEXT(posts.title)) LIKE '%bacon%'"
-               else
-                 "posts.title LIKE '%bacon%'"
-               end
+    expected_sql = case db_adapter
+                   when "postgresql"
+                     "LOWER(TEXT(posts.title)) LIKE ?"
+                   else
+                     "posts.title LIKE ?"
+                   end
 
-    assert_equal expected, output
+    assert_equal [expected_sql, "%bacon%"], output
   end
 
   test 'build_search_conditions should work for Comment (email, body)' do
-    output = Comment.build_search_conditions("search", "bacon")
+    sql, *binds = Comment.build_search_conditions("search", "bacon")
 
     expected = case db_adapter
                when "postgresql"
-                 ["LOWER(TEXT(comments.body)) LIKE '%bacon%'",
-                  "LOWER(TEXT(comments.email)) LIKE '%bacon%'"]
+                 ["LOWER(TEXT(comments.body)) LIKE ?",
+                  "LOWER(TEXT(comments.email)) LIKE ?"]
                else
-                 ["comments.body LIKE '%bacon%'",
-                  "comments.email LIKE '%bacon%'"]
+                 ["comments.body LIKE ?",
+                  "comments.email LIKE ?"]
                end
 
-    expected.each { |e| assert_match e, output }
-    assert_match /OR/, output
+    expected.each { |e| assert_match e, sql }
+    assert_match /OR/, sql
+    assert_equal ["%bacon%", "%bacon%"], binds
   end
 
   test 'build_search_conditions should generate conditions for id' do
     Post.stub :typus_defaults_for, %w(id) do
-      expected = case db_adapter
-                 when "postgresql"
-                   "LOWER(TEXT(posts.id)) LIKE '%1%'"
-                 else
-                   "posts.id LIKE '%1%'"
-                 end
+      expected_sql = case db_adapter
+                     when "postgresql"
+                       "LOWER(TEXT(posts.id)) LIKE ?"
+                     else
+                       "posts.id LIKE ?"
+                     end
       output = Post.build_search_conditions("search", "1")
 
-      assert_equal expected, output
+      assert_equal [expected_sql, "%1%"], output
     end
   end
 
   test 'build_search_conditions should generate conditions for fields starting with equal' do
     Post.stub :typus_defaults_for, %w(=id) do
-      expected = case db_adapter
-                 when "postgresql"
-                   "LOWER(TEXT(posts.id)) LIKE '1'"
-                 else
-                   "posts.id LIKE '1'"
-                 end
+      expected_sql = case db_adapter
+                     when "postgresql"
+                       "LOWER(TEXT(posts.id)) LIKE ?"
+                     else
+                       "posts.id LIKE ?"
+                     end
       output = Post.build_search_conditions("search", "1")
 
-      assert_equal expected, output
+      assert_equal [expected_sql, "1"], output
     end
   end
 
   test 'build_search_conditions should generate conditions for fields starting with ^' do
     Post.stub :typus_defaults_for, %w(^id) do
-      expected = case db_adapter
-                 when "postgresql"
-                   "LOWER(TEXT(posts.id)) LIKE '1%'"
-                 else
-                   "posts.id LIKE '1%'"
-                 end
+      expected_sql = case db_adapter
+                     when "postgresql"
+                       "LOWER(TEXT(posts.id)) LIKE ?"
+                     else
+                       "posts.id LIKE ?"
+                     end
       output = Post.build_search_conditions("search", "1")
 
-      assert_equal expected, output
+      assert_equal [expected_sql, "1%"], output
     end
+  end
+
+  test "build_search_conditions binds the value and escapes LIKE wildcards" do
+    sql, bind = Post.build_search_conditions("search", "100%_' OR 1=1 --")
+
+    assert_equal "posts.title LIKE ?", sql unless db_adapter == "postgresql"
+    assert_match(/LIKE \?/, sql)
+    refute_match(/1=1/, sql)
+    assert_equal "%100\\%\\_' OR 1=1 --%", bind
   end
 
   test "build_boolean_conditions returns true" do
@@ -126,10 +136,12 @@ class ActiveRecordTest < ActiveSupport::TestCase
                end
 
     [{search:"francesc"}, {search: "Francesc"}].each do |params|
+      sql, *binds = TypusUser.build_conditions(params).first
       expected.each do |expect|
-        assert_match expect, TypusUser.build_conditions(params).first
+        assert_match expect.sub("'%francesc%'", "?"), sql
       end
-      assert_no_match /AND/, TypusUser.build_conditions(params).first
+      assert_equal ["%francesc%"] * expected.length, binds
+      assert_no_match /AND/, sql
     end
   end
 

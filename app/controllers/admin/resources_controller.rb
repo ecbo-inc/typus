@@ -200,10 +200,15 @@ class Admin::ResourcesController < Admin::BaseController
   end
 
   def set_order
-    params[:sort_order] ||= 'desc'
+    params[:sort_order] = "desc" if params[:sort_order].blank?
 
-    if (order = params[:order_by] ? "#{@resource.table_name}.#{params[:order_by]} #{params[:sort_order]}" : @resource.typus_order_by).present?
-      @resource = @resource.reorder(order)
+    column = params[:order_by].to_s
+    direction = params[:sort_order].to_s.downcase
+
+    if @resource.column_names.include?(column) && %w(asc desc).include?(direction)
+      @resource = @resource.reorder(@resource.arel_table[column].public_send(direction))
+    elsif (fallback = @resource.typus_order_by).present?
+      @resource = @resource.reorder(fallback)
     end
   end
 
