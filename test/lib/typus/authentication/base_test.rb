@@ -45,6 +45,19 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
     assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught
   end
 
+  test 'check_if_user_can_perform_action_on_user edit allows non-root self' do
+    editor = typus_users(:editor)
+    controller = build_typus_user_authorization_controller(
+      action: 'edit',
+      admin_user: editor,
+      item: editor,
+    )
+
+    caught = catch(:not_allowed) { controller.send(:check_if_user_can_perform_action_on_user) }
+
+    assert_nil caught
+  end
+
   test 'reject_state_changing_get allows index via GET' do
     controller = build_controller_for_get('index')
 
