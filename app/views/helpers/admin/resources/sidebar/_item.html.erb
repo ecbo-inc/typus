@@ -12,7 +12,8 @@
 
   <ul class="nav nav-pills nav-stacked">
     <% item_actions.each do |key, value| %>
-      <% if admin_user.can?(key.to_s, @resource.model_name) %>
+      <% allowed = admin_user.can?(key.to_s, @resource.model_name) || (key == :edit && typus_admin_self_profile?) %>
+      <% if allowed %>
         <li class="<%= params[:action].to_sym.eql?(key) ? 'active' : 'inactive' %>">
           <% link_options = (value[:data] || {}).dup %>
           <% if key == :destroy %>

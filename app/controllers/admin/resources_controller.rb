@@ -78,7 +78,7 @@ class Admin::ResourcesController < Admin::BaseController
   def show
     check_resource_ownership if @resource.typus_options_for(:only_user_items)
 
-    if admin_user.can?('edit', @resource)
+    if admin_user.can?('edit', @resource) || typus_admin_self_profile?
       prepend_resources_action('typus.buttons.edit', {action: 'edit', id: @item})
     end
 
