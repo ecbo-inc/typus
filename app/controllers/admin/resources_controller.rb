@@ -24,7 +24,15 @@ class Admin::ResourcesController < Admin::BaseController
     respond_to do |format|
       format.html do
         set_default_action
-        add_resource_action('typus.buttons.destroy', {action: 'destroy'}, {glyphicon: 'remove'})
+        add_resource_action(
+          'typus.buttons.destroy',
+          { action: 'destroy' },
+          {
+            glyphicon: 'remove',
+            data: { confirm: I18n.t('typus.shared.confirm_question') },
+            method: 'delete',
+          },
+        )
         get_paginated_data
       end
 
