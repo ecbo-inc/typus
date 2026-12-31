@@ -22,7 +22,7 @@ class String
     case self
     when 'new', 'create'
       'create'
-    when 'index', 'show'
+    when 'index', 'show', 'search'
       'read'
     when 'edit', 'update', 'position', 'toggle', 'relate', 'unrelate'
       'update'

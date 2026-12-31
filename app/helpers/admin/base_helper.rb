@@ -75,4 +75,14 @@ module Admin::BaseHelper
     path
   end
 
+  # Operators may only have AdminUser `read` in YAML while server rules still allow self profile edit.
+  def typus_admin_self_profile?
+    return false unless @item && admin_user
+
+    user_class = Typus.user_class
+    @item.instance_of?(user_class) && @item == admin_user
+  rescue StandardError
+    false
+  end
+
 end

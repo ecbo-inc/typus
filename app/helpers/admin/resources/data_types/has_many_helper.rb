@@ -68,8 +68,11 @@ module Admin::Resources::DataTypes::HasManyHelper
   end
 
   def set_has_many_resource_destroy_action(klass)
-    html_options = {}
-    html_options[:glyphicon] = 'remove'
+    html_options = {
+      glyphicon: 'remove',
+      data: { confirm: t('typus.shared.confirm_question') },
+      method: 'delete',
+    }
     [ 'typus.buttons.destroy', { action: 'destroy' }, html_options ]
   end
 

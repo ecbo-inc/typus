@@ -25,6 +25,12 @@ class Admin::ResourcesHelperTest < ActiveSupport::TestCase
     assert_equal @expected, admin_search(Entry, parameters)
   end
 
+  test 'typus_resource_destroy_path uses the Typus destroy route' do
+    item = Entry.new
+    item.id = 547
+    assert_equal '/admin/entries/destroy/547', typus_resource_destroy_path(Entry, item)
+  end
+
   test 'search rejects locale params' do
     parameters = { locale: 'jp' }
     assert_equal @expected, admin_search(Entry, parameters)

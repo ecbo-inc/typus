@@ -37,7 +37,11 @@ module Admin::Resources::DataTypes::HasOneHelper
   def set_has_one_resource_actions
     @resource_actions = [
       ['typus.buttons.edit', { action: 'edit' }, {}],
-      ['typus.buttons.destroy', { action: 'destroy' }, { data: { confirm: t('typus.shared.confirm_question') } }],
+      [
+        'typus.buttons.destroy',
+        { action: 'destroy' },
+        { data: { confirm: t('typus.shared.confirm_question') }, method: 'delete' },
+      ],
     ]
   end
 

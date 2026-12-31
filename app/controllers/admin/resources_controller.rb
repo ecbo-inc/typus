@@ -24,7 +24,15 @@ class Admin::ResourcesController < Admin::BaseController
     respond_to do |format|
       format.html do
         set_default_action
-        add_resource_action('typus.buttons.destroy', {action: 'destroy'}, {glyphicon: 'remove'})
+        add_resource_action(
+          'typus.buttons.destroy',
+          { action: 'destroy' },
+          {
+            glyphicon: 'remove',
+            data: { confirm: I18n.t('typus.shared.confirm_question') },
+            method: 'delete',
+          },
+        )
         get_paginated_data
       end
 
@@ -44,6 +52,7 @@ class Admin::ResourcesController < Admin::BaseController
   end
 
   def create
+    strip_disallowed_typus_user_attributes_on_assign
     @item = @resource.new
     @item.assign_attributes(item_params_for_create)
 
@@ -69,7 +78,7 @@ class Admin::ResourcesController < Admin::BaseController
   def show
     check_resource_ownership if @resource.typus_options_for(:only_user_items)
 
-    if admin_user.can?('edit', @resource)
+    if admin_user.can?('edit', @resource) || typus_admin_self_profile?
       prepend_resources_action('typus.buttons.edit', {action: 'edit', id: @item})
     end
 
@@ -85,6 +94,7 @@ class Admin::ResourcesController < Admin::BaseController
   end
 
   def update
+    strip_disallowed_typus_user_attributes_on_assign
     cleanup_attributes_before_update
 
     respond_to do |format|

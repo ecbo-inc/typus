@@ -25,4 +25,10 @@ module Admin::ResourcesHelper
     end
   end
 
+  # REST `resources` routes make url_for(action: destroy) collapse to the show
+  # member path. Typus destroy lives at /admin/:resource/destroy/:id.
+  def typus_resource_destroy_path(resource = @resource, item = @item)
+    "/admin/#{resource.to_resource}/destroy/#{item.id}"
+  end
+
 end

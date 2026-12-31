@@ -12,9 +12,18 @@
 
   <ul class="nav nav-pills nav-stacked">
     <% item_actions.each do |key, value| %>
-      <% if admin_user.can?(key.to_s, @resource.model_name) %>
+      <% allowed = admin_user.can?(key.to_s, @resource.model_name) || (key == :edit && typus_admin_self_profile?) %>
+      <% if allowed %>
         <li class="<%= params[:action].to_sym.eql?(key) ? 'active' : 'inactive' %>">
-          <%= link_to url_for(params.to_unsafe_h.merge(action: key)), data: value[:data] do %>
+          <% link_options = (value[:data] || {}).dup %>
+          <% href = url_for(params.to_unsafe_h.merge(action: key)) %>
+          <% if key == :destroy %>
+            <% href = typus_resource_destroy_path %>
+            <% link_options[:data] ||= {} %>
+            <% link_options[:data][:confirm] ||= t('typus.shared.confirm_question') %>
+            <% link_options[:method] = 'delete' %>
+          <% end %>
+          <%= link_to href, link_options do %>
             <span class="glyphicon glyphicon-<%= value[:icon] %>"></span>
             <%= value[:message] %>
           <% end %>
