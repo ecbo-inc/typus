@@ -37,12 +37,12 @@ class Typus::Authentication::BaseTest < ActiveSupport::TestCase
     assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught
   end
 
-  test 'reject_state_changing_get blocks destroy via GET' do
+  test 'reject_state_changing_get allows destroy confirmation via GET' do
     controller = build_controller_for_get('destroy')
 
     caught = catch(:not_allowed) { controller.send(:reject_state_changing_get) }
 
-    assert_equal 'Not allowed! This action requires POST, PATCH, or DELETE.', caught
+    assert_nil caught
   end
 
   test 'check_if_user_can_perform_action_on_user edit allows non-root self' do

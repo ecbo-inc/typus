@@ -8,9 +8,10 @@ module Typus
         index show new create edit update destroy toggle search trash
       ].freeze
 
-      READ_ONLY_GET_ACTIONS = (STANDARD_ACL_ACTIONS & %w[index show new edit search trash]).freeze
+      # GET destroy only renders the confirmation page; the actual delete is DELETE.
+      READ_ONLY_GET_ACTIONS = (STANDARD_ACL_ACTIONS & %w[index show new edit search trash destroy]).freeze
       GET_BLOCKED_ACTION_PREFIXES = %w[go_].freeze
-      GET_BLOCKED_EXACT_ACTIONS = %w[create update destroy toggle].freeze
+      GET_BLOCKED_EXACT_ACTIONS = %w[create update toggle].freeze
 
       protected
 
