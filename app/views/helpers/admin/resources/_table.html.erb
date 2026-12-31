@@ -32,7 +32,8 @@
         <div class="btn-group btn-group-xs">
           <% table_actions(model, item).each do |action| %>
             <% html_options = action[:options] || {} %>
-            <%= link_to url_for(action[:url]), html_options.merge(class: 'btn btn-default btn-sm') do %>
+            <% href = action[:url][:action].to_s == 'destroy' ? typus_resource_destroy_path(model, item) : url_for(action[:url]) %>
+            <%= link_to href, html_options.merge(class: 'btn btn-default btn-sm') do %>
               <span class="glyphicon glyphicon-<%= action[:options] && action[:options][:glyphicon] || 'asterisk' %>"></span>
               <%= action[:message] %>
             <% end %>
